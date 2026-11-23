@@ -144,7 +144,7 @@ run_la <- function(
     formula = ref_formula,
     data = data.dev,
     family = binomial(link = "logit"),
-    prior = laplace(location = 0, scale = 1),
+    prior = laplace(location = 0, scale = 1 / sqrt(2)),
     prior_intercept = normal(0, 1),
     QR = TRUE,
     seed = SEED + 2000,
