@@ -1,5 +1,5 @@
 source("measures.R")
-source("gusto_helpers.R")
+source("calc_net_benefit.R")
 source("bayes_gusto_runner.R")
 
 args <- commandArgs(trailingOnly = TRUE)
