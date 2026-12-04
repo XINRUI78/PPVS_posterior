@@ -35,28 +35,6 @@ make_gusto_split <- function(data, order_vec) {
   )
 }
 
-get_prior_spec <- function(prior_type) {
-  switch(
-    prior_type,
-    nor = list(
-      prefix = "nor",
-      prior = normal(0, 1),
-      offset = 100000L
-    ),
-    hs = list(
-      prefix = "hs",
-      prior = hs(),
-      offset = 200000L
-    ),
-    la = list(
-      prefix = "la",
-      prior = laplace(location = 0, scale = 1 / sqrt(2)),
-      offset = 300000L
-    ),
-    stop("Unknown prior_type: use 'nor', 'hs', or 'la'")
-  )
-}
-
 run_single_prior_split <- function(
     i,
     data,
@@ -69,8 +47,6 @@ run_single_prior_split <- function(
     seed = 123L
 ) {
   prior_type <- match.arg(prior_type)
-  spec <- get_prior_spec(prior_type)
-  prior_dist <- spec$prior
   sp_obj <- make_gusto_split(data, order_vec)
 
   ndev <- sp_obj$ndev
@@ -80,23 +56,69 @@ run_single_prior_split <- function(
   xval <- sp_obj$xval
   yval <- sp_obj$yval
 
-  base_seed <- as.integer(seed + i * 10000L + spec$offset)
+  prefix <- switch(
+    prior_type,
+    nor = "nor",
+    hs  = "hs",
+    la  = "la"
+  )
+
+  offset <- switch(
+    prior_type,
+    nor = 100000L,
+    hs  = 200000L,
+    la  = 300000L
+  )
+
+  base_seed <- as.integer(seed + i * 10000L + offset)
   ref_formula <- reformulate(all_vars, response = "y")
 
-  ref_fit <- stan_glm(
-    formula = ref_formula,
-    data = data.dev,
-    family = binomial(link = "logit"),
-    prior = prior_dist,
-    prior_intercept = normal(0, 1),
-    QR = TRUE,
-    seed = base_seed + 2000L,
-    adapt_delta = 0.99,
-    iter = 4000,
-    chains = 4,
-    cores = 1,
-    refresh = 0
+  ref_fit <- switch(
+    prior_type,
+    nor = stan_glm(
+      formula = ref_formula,
+      data = data.dev,
+      family = binomial(link = "logit"),
+      prior = normal(0, 1),
+      prior_intercept = normal(0, 1),
+      QR = TRUE,
+      seed = base_seed + 2000L,
+      adapt_delta = 0.99,
+      iter = 4000,
+      chains = 4,
+      cores = 1,
+      refresh = 0
+    ),
+    hs = stan_glm(
+      formula = ref_formula,
+      data = data.dev,
+      family = binomial(link = "logit"),
+      prior = hs(),
+      prior_intercept = normal(0, 1),
+      QR = TRUE,
+      seed = base_seed + 2000L,
+      adapt_delta = 0.99,
+      iter = 4000,
+      chains = 4,
+      cores = 1,
+      refresh = 0
+    ),
+    la = stan_glm(
+      formula = ref_formula,
+      data = data.dev,
+      family = binomial(link = "logit"),
+      prior = laplace(location = 0, scale = 1 / sqrt(2)),
+      prior_intercept = normal(0, 1),
+      QR = TRUE,
+      seed = base_seed + 2000L,
+      adapt_delta = 0.99,
+      iter = 4000,
+      chains = 4,
+      cores = 1,
+      refresh = 0
+    )
   )
+
   ref_fit$call$formula <- ref_formula
   ref_fit$call$data <- data.dev
   ref_fit$call$seed <- base_seed + 2000L
@@ -150,7 +172,6 @@ run_single_prior_split <- function(
     nrow(xval)
   )))
 
-  prefix <- spec$prefix
   methods <- list(
     list(name = paste0(prefix, "-ref"),  p = p_ref_val,  varsel = rep(1L, n_para),              option = NA_real_),
     list(name = paste0(prefix, "-1se"),  p = p_1se_val,  varsel = get_selected(vs, size_suggested), option = as.numeric(size_suggested)),
