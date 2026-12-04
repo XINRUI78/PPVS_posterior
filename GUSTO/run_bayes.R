@@ -35,7 +35,7 @@ if (!order_tag %in% names(order_file_map)) {
   stop("Unknown order_tag: use one of n_4, n_2, n, 2n")
 }
 
-gusto_cut <- read.csv("gusto_cut.csv"), stringsAsFactors = FALSE)
+gusto_cut <- read.csv("gusto_cut.csv")
 orders_100 <- readRDS(order_file_map[[order_tag]])
 
 # Offset seed by order_tag index so different sample-size regimes never reuse seeds
