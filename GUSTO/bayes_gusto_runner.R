@@ -70,6 +70,7 @@ run_single_prior_split <- function(
 ) {
   prior_type <- match.arg(prior_type)
   spec <- get_prior_spec(prior_type)
+  prior_dist <- spec$prior
   sp_obj <- make_gusto_split(data, order_vec)
 
   ndev <- sp_obj$ndev
@@ -86,7 +87,7 @@ run_single_prior_split <- function(
     formula = ref_formula,
     data = data.dev,
     family = binomial(link = "logit"),
-    prior = spec$prior,
+    prior = prior_dist
     prior_intercept = normal(0, 1),
     QR = TRUE,
     seed = base_seed + 2000L,
