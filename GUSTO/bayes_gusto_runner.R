@@ -87,7 +87,7 @@ run_single_prior_split <- function(
     formula = ref_formula,
     data = data.dev,
     family = binomial(link = "logit"),
-    prior = prior_dist
+    prior = prior_dist,
     prior_intercept = normal(0, 1),
     QR = TRUE,
     seed = base_seed + 2000L,
