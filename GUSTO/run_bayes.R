@@ -1,5 +1,5 @@
 source("measures.R")
-source("calc_net_benefit.R")
+source("calc_net_benefit.R")       
 source("bayes_gusto_runner.R")
 
 args <- commandArgs(trailingOnly = TRUE)
@@ -25,9 +25,9 @@ order_tag <- if (length(args) >= 3L && nzchar(args[3])) {
 }
 
 order_file_map <- c(
-  n_4 = "order_n_4.rds",
-  n_2 = "order_n_2.rds",
-  n   = "order_n.rds",
+  n_4  = "order_n_4.rds",
+  n_2  = "order_n_2.rds",
+  n    = "order_n.rds",
   `2n` = "order_2n.rds"
 )
 
@@ -35,10 +35,9 @@ if (!order_tag %in% names(order_file_map)) {
   stop("Unknown order_tag: use one of n_4, n_2, n, 2n")
 }
 
-gusto_cut <- read.csv("gusto_cut.csv")
+gusto_cut <- read.csv("gusto_cut.csv", stringsAsFactors = FALSE)
 orders_100 <- readRDS(order_file_map[[order_tag]])
 
-# Offset seed by order_tag index so different sample-size regimes never reuse seeds
 order_seed_offset <- match(order_tag, names(order_file_map)) * 5000000L
 
 out_dir <- file.path("bayes_out", order_tag, prior_type)
