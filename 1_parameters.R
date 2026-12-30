@@ -54,8 +54,9 @@ sigma_list <- list(sigma1, sigma2, sigma3, sigma4, sigma5)
 ndev1 <- 1505
 ndev2 <- round(ndev1/2)
 ndev3 <- round(ndev1/4)
+ndev4 <- round(ndev1/4*3)
 
-ndev_list <- c(ndev1, ndev2, ndev3)
+ndev_list <- c(ndev1, ndev2, ndev3, ndev4)
 
 # Obtain the true coefficients
 
