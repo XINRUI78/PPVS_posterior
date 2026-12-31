@@ -128,14 +128,11 @@ run_freq_sup <- function(i, scenario_id, ndev, n.para, beta0, beta, fixed_patien
   prev <- 0.3
   auc <- 0.8
   methods <- c(
-    "RG-opt",
     "RG-min",
     "Firth",
     "SD-RG-min",
-    "SD-RG-opt",
     "SD-Firth",
-    "ALS-Firth",
-    "ALS-RG-min"
+    "ALS-Firth"
   )
 
   method_result <- matrix(NA_character_, nrow = length(methods), ncol = 10 + n.para)
@@ -163,57 +160,39 @@ run_freq_sup <- function(i, scenario_id, ndev, n.para, beta0, beta, fixed_patien
   p_pat <- as.numeric(predict(ridge_cv, newx = fixed_mat, s = lambda_ridge_cv, type = "response"))
   varsel_ridge_cv <- rep(1L, n.para)
   scores <- as.numeric(measures(yval, p_val, p_true_val))
-  method_result[1, ] <- c(prev, auc, ndev, "RG-opt", scores, as.integer(varsel_ridge_cv), lambda_ridge_cv)
-  patient_result$p_estimated[patient_result$method == "RG-opt"] <- p_pat
-
-  # 2. Ridge without CV (smallest lambda on glmnet sequence)
-  ridge_nocv <- glmnet::glmnet(x_mat, y, alpha = 0, family = "binomial")
-  lambda_ridge_min <- min(ridge_nocv$lambda)
-  p_val <- as.numeric(predict(ridge_nocv, newx = xval_mat, s = lambda_ridge_min, type = "response"))
-  p_pat <- as.numeric(predict(ridge_nocv, newx = fixed_mat, s = lambda_ridge_min, type = "response"))
-  varsel_ridge_min <- rep(1L, n.para)
-  scores <- as.numeric(measures(yval, p_val, p_true_val))
-  method_result[2, ] <- c(prev, auc, ndev, "RG-min", scores, as.integer(varsel_ridge_min), lambda_ridge_min)
+  method_result[1, ] <- c(prev, auc, ndev, "RG-min", scores, as.integer(varsel_ridge_cv), lambda_ridge_cv)
   patient_result$p_estimated[patient_result$method == "RG-min"] <- p_pat
 
-  # 3. Firth penalized logistic regression
+
+  # 2. Firth penalized logistic regression
   firth_form <- reformulate(predictor_names, response = "y")
   firth_fit <- logistf::logistf(firth_form, data = data.frame(y = y, x))
   p_val <- predict_firth(firth_fit, xval, type = "response")
   p_pat <- predict_firth(firth_fit, fixed_x, type = "response")
   varsel_firth <- rep(1L, n.para)
   scores <- as.numeric(measures(yval, p_val, p_true_val))
-  method_result[3, ] <- c(prev, auc, ndev, "Firth", scores, as.integer(varsel_firth), NA_real_)
+  method_result[2, ] <- c(prev, auc, ndev, "Firth", scores, as.integer(varsel_firth), NA_real_)
   patient_result$p_estimated[patient_result$method == "Firth"] <- p_pat
 
-  # 4. Harrell step-down approximation to Ridge (without CV)
-  eta_ridge_min <- as.numeric(predict(ridge_nocv, newx = x_mat, s = lambda_ridge_min, type = "link"))
-  sd_ridge_min <- prune_predictor_harrell(x, eta_ridge_min, r2_threshold = 0.99)
-  p_val <- predict_harrell_stepdown(sd_ridge_min, xval)
-  p_pat <- predict_harrell_stepdown(sd_ridge_min, fixed_x)
-  scores <- as.numeric(measures(yval, p_val, p_true_val))
-  method_result[4, ] <- c(prev, auc, ndev, "SD-RG-min", scores, as.integer(sd_ridge_min$kept), sd_ridge_min$r2)
-  patient_result$p_estimated[patient_result$method == "SD-RG-min"] <- p_pat
-
-  # 5. Harrell step-down approximation to Ridge CV min
+  # 3. Harrell step-down approximation to Ridge CV min
   eta_ridge_cv <- as.numeric(predict(ridge_cv, newx = x_mat, s = lambda_ridge_cv, type = "link"))
   sd_ridge_cv <- prune_predictor_harrell(x, eta_ridge_cv, r2_threshold = 0.99)
   p_val <- predict_harrell_stepdown(sd_ridge_cv, xval)
   p_pat <- predict_harrell_stepdown(sd_ridge_cv, fixed_x)
   scores <- as.numeric(measures(yval, p_val, p_true_val))
-  method_result[5, ] <- c(prev, auc, ndev, "SD-RG-opt", scores, as.integer(sd_ridge_cv$kept), sd_ridge_cv$r2)
-  patient_result$p_estimated[patient_result$method == "SD-RG-opt"] <- p_pat
+  method_result[3, ] <- c(prev, auc, ndev, "SD-RG-min", scores, as.integer(sd_ridge_cv$kept), sd_ridge_cv$r2)
+  patient_result$p_estimated[patient_result$method == "SD-RG-min"] <- p_pat
 
-  # 6. Harrell step-down approximation to Firth
+  # 4. Harrell step-down approximation to Firth
   eta_firth <- predict_firth(firth_fit, x, type = "link")
   sd_firth <- prune_predictor_harrell(x, eta_firth, r2_threshold = 0.99)
   p_val <- predict_harrell_stepdown(sd_firth, xval)
   p_pat <- predict_harrell_stepdown(sd_firth, fixed_x)
   scores <- as.numeric(measures(yval, p_val, p_true_val))
-  method_result[6, ] <- c(prev, auc, ndev, "SD-Firth", scores, as.integer(sd_firth$kept), sd_firth$r2)
+  method_result[4, ] <- c(prev, auc, ndev, "SD-Firth", scores, as.integer(sd_firth$kept), sd_firth$r2)
   patient_result$p_estimated[patient_result$method == "SD-Firth"] <- p_pat
 
-  # 7. Adaptive LASSO with Firth initial weights
+  # 5. Adaptive LASSO with Firth initial weights
   beta_firth_init <- as.numeric(coef(firth_fit)[predictor_names])
   weights_firth <- 1 / (abs(beta_firth_init) + 1e-6)
   alasso_firth <- glmnet::cv.glmnet(
@@ -228,26 +207,10 @@ run_freq_sup <- function(i, scenario_id, ndev, n.para, beta0, beta, fixed_patien
   p_pat <- as.numeric(predict(alasso_firth, newx = fixed_mat, s = "lambda.min", type = "response"))
   varsel_alasso_firth <- as.integer(as.numeric(coef(alasso_firth, s = "lambda.min"))[-1] != 0)
   scores <- as.numeric(measures(yval, p_val, p_true_val))
-  method_result[7, ] <- c(prev, auc, ndev, "ALS-Firth", scores, as.integer(varsel_alasso_firth), alasso_firth$lambda.min)
+  method_result[5, ] <- c(prev, auc, ndev, "ALS-Firth", scores, as.integer(varsel_alasso_firth), alasso_firth$lambda.min)
   patient_result$p_estimated[patient_result$method == "ALS-Firth"] <- p_pat
 
-  # 8. Adaptive LASSO with Ridge (without CV) initial weights
-  beta_ridge_init <- as.numeric(coef(ridge_nocv, s = lambda_ridge_min))[-1]
-  weights_ridge_min <- 1 / (abs(beta_ridge_init) + 1e-6)
-  alasso_ridge_min <- glmnet::cv.glmnet(
-    x_mat, y,
-    alpha = 1,
-    family = "binomial",
-    penalty.factor = weights_ridge_min,
-    type.measure = "deviance",
-    nfolds = 10
-  )
-  p_val <- as.numeric(predict(alasso_ridge_min, newx = xval_mat, s = "lambda.min", type = "response"))
-  p_pat <- as.numeric(predict(alasso_ridge_min, newx = fixed_mat, s = "lambda.min", type = "response"))
-  varsel_alasso_ridge <- as.integer(as.numeric(coef(alasso_ridge_min, s = "lambda.min"))[-1] != 0)
-  scores <- as.numeric(measures(yval, p_val, p_true_val))
-  method_result[8, ] <- c(prev, auc, ndev, "ALS-RG-min", scores, as.integer(varsel_alasso_ridge), alasso_ridge_min$lambda.min)
-  patient_result$p_estimated[patient_result$method == "ALS-RG-min"] <- p_pat
+ 
 
   # Format output tables
   colnames(method_result) <- c(
