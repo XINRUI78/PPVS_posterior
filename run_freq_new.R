@@ -100,7 +100,7 @@ run_freq_new <- function(i, scenario_id, ndev, n.para, beta0, beta, fixed_patien
   prev <- 0.3
   auc <- 0.8
   methods <- c("MLE", "UVS-5%", "UVS-15%", "BE-5%", "BE-15%", "LS-min",
-               "LS-mod", "ALASSO", "SD-MLE", "SD-LS-min", "SD-LS-mod")
+               "LS-mod", "ALS-RG-min", "SD-MLE", "SD-LS-min", "SD-LS-mod")
   method_result <- matrix(NA_character_, nrow = length(methods), ncol = 10 + n.para)
   
   patient_result <- expand.grid(simulation = i, method = methods,
@@ -194,7 +194,7 @@ run_freq_new <- function(i, scenario_id, ndev, n.para, beta0, beta, fixed_patien
   p_pat <- as.numeric(predict(adaptive_lasso, newx = fixed_mat,
                               s = "lambda.min", type = "response"))
   varsel_adaptive <- as.integer(as.numeric(coef(adaptive_lasso, s = "lambda.min"))[-1] != 0)
-  save_method("ALASSO", p_val, p_pat, varsel_adaptive, adaptive_lasso$lambda.min)
+  save_method("ALS-RG-min", p_val, p_pat, varsel_adaptive, adaptive_lasso$lambda.min)
   
   # Harrell step-down approximation to MLE linear predictor
   eta_mle <- as.numeric(predict(fit, type = "link"))
